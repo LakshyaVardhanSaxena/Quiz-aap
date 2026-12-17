@@ -1,6 +1,8 @@
-import React, { useOptimistic, useState } from 'react'
+
+import React, { useState } from 'react'
 import QuestionList from './QuestionList'
 import QuizCSS from './Quiz.css'
+
 export default function Quiz() {
     const questions = [
         {
@@ -63,35 +65,80 @@ export default function Quiz() {
             options: ["First", "Second", "Third", "Fourth"],
             answer: "Second",
         },
-    
-
     ]
+
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [currentAnswer, setCurrentAnswer] = useState(null);
     const [score, setScore] = useState(0);
+    const [saveStatus, setSaveStatus] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+
     const handleClick = (option) => {
-        setCurrentAnswer(option)
+        setCurrentAnswer(option);
+
         if (option === questions[currentQuestionIndex].answer) {
-            setScore(score + 1)
+            setScore(score + 1);
         }
     }
-    const handleNextQuestion = () => {
+
+    const handleNextQuestion = async () => {
+        if (currentQuestionIndex === questions.length - 1) {
+            setIsSaving(true);
+            setSaveStatus('Saving result...');
+
+            try {
+                const response = await fetch('http://localhost:5000/save-result', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        score: score,
+                        total_questions: questions.length
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to save result');
+                }
+
+                setSaveStatus('Result saved to MongoDB!');
+            } catch (error) {
+                setSaveStatus('Could not save result. Check backend.');
+            }
+
+            setIsSaving(false);
+        }
+
         setCurrentQuestionIndex(currentQuestionIndex + 1);
         setCurrentAnswer(null);
     }
+
     return (
         <div>
             {currentQuestionIndex < questions.length ?
                 <div>
-                    <QuestionList question={questions[currentQuestionIndex].question}
-                        options={questions[currentQuestionIndex].options} handleClick={handleClick} currentAnswer={currentAnswer} />
-                    <button disabled={currentAnswer === null} className={currentAnswer === null ?
-                        'button-disable' : 'button'} onClick={handleNextQuestion}>Next Question
+                    <QuestionList
+                        question={questions[currentQuestionIndex].question}
+                        options={questions[currentQuestionIndex].options}
+                        handleClick={handleClick}
+                        currentAnswer={currentAnswer}
+                    />
+
+                    <button
+                        disabled={currentAnswer === null || isSaving}
+                        className={currentAnswer === null || isSaving ? 'button-disable' : 'button'}
+                        onClick={handleNextQuestion}
+                    >
+                        {isSaving ? 'Saving...' : 'Next Question'}
                     </button>
-
-                </div> : <div> You Score is {score} </div>
+                </div>
+                :
+                <div>
+                    You Score is {score}
+                    <p>{saveStatus}</p>
+                </div>
             }
-
         </div>
     )
 }

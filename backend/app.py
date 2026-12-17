@@ -22,5 +22,19 @@ def test_db():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+@app.route('/save-result', methods=['POST'])
+def save_result():
+    from flask import request
+
+    data = request.get_json()
+
+    results_collection.insert_one({
+        "score": data["score"],
+        "total_questions": data["total_questions"]
+    })
+
+    return jsonify({"message": "Result saved successfully!"})
+
+
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
